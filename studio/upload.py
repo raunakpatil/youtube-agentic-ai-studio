@@ -26,8 +26,15 @@ def yt_status():
 def upload_route():
     if state.get("uploading"):
         return jsonify({"ok": False, "error": "Upload already in progress"})
+    if state.get("running"):
+        # State is mid-transition while the pipeline runs: the script and
+        # media in state may not belong to the same run yet, so uploading
+        # now could publish one run's video under another run's script.
+        return jsonify({"ok": False, "error": "Pipeline is still running — wait for it to finish before uploading"})
     if not state.get("video_path") or not os.path.exists(state["video_path"]):
         return jsonify({"ok": False, "error": "No video to upload"})
+    if not state.get("script"):
+        return jsonify({"ok": False, "error": "No script to upload — run the pipeline first"})
     if not secret_ok():
         return jsonify({"ok": False, "error": "client_secret.json is missing — download it from Google Cloud and save it in the project folder (SETUP.md step 4)"})
 

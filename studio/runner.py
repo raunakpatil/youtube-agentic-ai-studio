@@ -20,6 +20,19 @@ def run_pipeline_thread(steps: list, topic_override: str = "", video_type: str =
     state["stop_requested"] = False
     state["started_at"] = time.time()
     stop_event.clear()
+    # Never leave the previous run's media uploadable during (or after a
+    # failed) re-run: clear the render and thumbnail up front, plus every
+    # text artifact downstream of a stage this run regenerates, so a failure
+    # cannot pair an old video/thumbnail with a new script (or vice versa).
+    # Inputs of a partial re-run are kept — e.g. redoing only the script
+    # still writes from the existing research.
+    state["video_path"] = None
+    state["thumb_path"] = None
+    if "research" in steps:
+        state["research"] = None
+        state["script"]   = None
+    elif "script" in steps:
+        state["script"]   = None
 
     def _check_stop(after_stage: str):
         """Raise if user clicked Stop."""
@@ -160,10 +173,10 @@ def run_pipeline_thread(steps: list, topic_override: str = "", video_type: str =
             state["video_path"] = video_path
             stage("video", "done")
         else:
-            vp_short = os.path.join(config.OUTPUT_DIR, "final_short.mp4")
-            vp_norm  = os.path.join(config.OUTPUT_DIR, "final_video.mp4")
-            vp = vp_short if os.path.exists(vp_short) else vp_norm
-            state["video_path"] = vp if os.path.exists(vp) else None
+            # No "video" step: video_path stays None (cleared above) instead of
+            # re-attaching whatever render is on disk, which predates this run's
+            # research/script/images/narration and must not be uploaded as its
+            # result. Re-run with the video step to render (and upload) again.
 
         # ── Build description ─────────────────────────────────
         if state["research"] and state["script"]:
