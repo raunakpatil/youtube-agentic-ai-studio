@@ -85,20 +85,35 @@ def _should_switch_model(err: Exception) -> bool:
     ])
 
 
-def _generate_gemini(prompt: str, starting_model: str | None) -> str:
+def _supports_json_mode(model: str) -> bool:
+    """Gemma models on the Gemini API reject JSON mode; Gemini models accept it."""
+    return not model.startswith("gemma")
+
+
+def _json_config(schema: dict) -> dict:
+    """JSON-mode settings for this google-genai version (newer ones take plain JSON Schema)."""
+    from google.genai import types
+    field = ("response_json_schema" if "response_json_schema" in types.GenerateContentConfig.model_fields
+             else "response_schema")
+    return {"response_mime_type": "application/json", field: schema}
+
+
+def _generate_gemini(prompt: str, starting_model: str | None,
+                     temperature: float = 0.9, json_schema: dict | None = None) -> str:
     global last_provider
     from google.genai import types
     client = _get_client()
     chain  = build_chain(starting_model or getattr(config, "GEMINI_MODEL", None))
 
     for model in chain:
+        extra = _json_config(json_schema) if json_schema and _supports_json_mode(model) else {}
         for attempt in range(3):   # up to 3 attempts per model before moving on
             try:
-                print(f"   → Using {model}…")
+                print(f"   → Using {model}{' (JSON mode)' if extra else ''}…")
                 response = client.models.generate_content(
                     model=model,
                     contents=prompt,
-                    config=types.GenerateContentConfig(temperature=0.9),
+                    config=types.GenerateContentConfig(temperature=temperature, **extra),
                 )
                 last_provider = model
                 return response.text.strip()
@@ -123,14 +138,20 @@ def _generate_gemini(prompt: str, starting_model: str | None) -> str:
     )
 
 
-def generate(prompt: str, starting_model: str | None = None) -> str:
+def generate(prompt: str, starting_model: str | None = None,
+             temperature: float = 0.9, json_schema: dict | None = None) -> str:
+    """
+    Text from the first model that answers. With json_schema, Gemini models run
+    in JSON mode (the API enforces the schema); every other model is only asked
+    for JSON, so use generate_json() to get a checked dict back.
+    """
     global last_provider
     from apis import llm
 
     gemini_err = None
     if gemini_configured():
         try:
-            return _generate_gemini(prompt, starting_model)
+            return _generate_gemini(prompt, starting_model, temperature, json_schema)
         except Exception as e:
             gemini_err = e
             if not llm.providers():
@@ -140,7 +161,7 @@ def generate(prompt: str, starting_model: str | None = None) -> str:
         print("   → No Gemini key set — using free fallback LLMs")
 
     try:
-        text = llm.chat(prompt)
+        text = llm.chat(prompt, temperature=temperature)
         last_provider = "fallback"
         return text
     except Exception as e:
@@ -149,3 +170,37 @@ def generate(prompt: str, starting_model: str | None = None) -> str:
         raise RuntimeError(
             f"{e}\nAdd a free Gemini key in Settings (aistudio.google.com/apikey)."
         ) from e
+
+
+def generate_json(prompt: str, schema: dict, label: str = "Model",
+                  starting_model: str | None = None, temperature: float = 0.2,
+                  retries: int = 1) -> dict:
+    """
+    A dict that matches `schema`, or ValueError.
+
+    Gemini answers in JSON mode, so its reply is valid by construction. Models
+    without JSON mode get the schema in the prompt, their reply goes through the
+    tolerant parser, and anything that still breaks the schema is asked for again
+    once with the list of problems.
+    """
+    from agents.json_utils import extract_json
+    from agents.schema import describe, validate
+
+    ask = (f"{prompt}\n\nRespond with ONLY a JSON object matching this JSON Schema. "
+           f"No markdown fences, no extra text:\n{describe(schema)}")
+    problems: list = []
+    for attempt in range(retries + 1):
+        raw = generate(ask, starting_model, temperature=temperature, json_schema=schema)
+        try:
+            data = extract_json(raw, label)
+        except ValueError as e:
+            problems = [str(e).split("\n")[0]]
+        else:
+            problems = validate(data, schema)
+            if not problems:
+                return data
+        print(f"   ⚠ {label} JSON broke the schema ({'; '.join(problems[:3])})"
+              + (" — asking again…" if attempt < retries else ""))
+        ask = (f"{ask}\n\nYour last answer was rejected: {'; '.join(problems[:5])}. "
+               "Fix these and answer again.")
+    raise ValueError(f"{label} returned JSON that does not match its schema: {'; '.join(problems[:5])}")

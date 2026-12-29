@@ -65,11 +65,12 @@ def arxiv(topic: str, n: int = 3) -> list:
 @ttl_cache(60 * 60)
 def gather_context(topic: str) -> dict:
     """
-    Returns {"facts": str, "sources": [{source,title,url}]}.
+    Returns {"facts": str, "sources": [{source,title,url}], "docs": [{source,title,url,text}]}.
+    "docs" keeps each passage whole so the fact-checker can cite the exact one.
     Never raises — an empty result just means the script is ungrounded.
     """
     if not topic.strip():
-        return {"facts": "", "sources": []}
+        return {"facts": "", "sources": [], "docs": []}
 
     def _run(fn):
         try:
@@ -87,4 +88,20 @@ def gather_context(topic: str) -> dict:
         "facts":   facts[:6000],
         "sources": [{"source": d["source"], "title": d["title"], "url": d["url"]}
                     for d in docs],
+        "docs":    docs,
     }
+
+
+@ttl_cache(60 * 60)
+def lookup(query: str, n: int = 1) -> list:
+    """
+    Wikipedia passages for one claim, used by the fact-checker when the topic's
+    grounding doesn't cover it. Never raises: [] means nothing was found.
+    """
+    if not query.strip():
+        return []
+    try:
+        return wikipedia(query, n=n)
+    except Exception as e:
+        print(f"   ⚠ Wikipedia lookup failed: {e}")
+        return []

@@ -38,7 +38,7 @@ def start_run():
     if state["running"]:
         return jsonify({"ok": False, "error": "Pipeline already running"})
     body       = request.get_json(force=True) or {}
-    steps       = body.get("steps", ["research","script","images","narration","music","video"])
+    steps       = body.get("steps", ["research","script","factcheck","images","narration","music","video"])
     topic       = body.get("topic", "").strip()
     focus_angle = body.get("focus_angle", "").strip()
     video_type  = body.get("video_type", "normal")

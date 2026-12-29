@@ -42,6 +42,7 @@ def get_output():
         "audience":    r.get("target_audience", ""),
         "thumbnail_concept": r.get("thumbnail_concept", ""),
         "sources":     (r.get("grounding") or {}).get("sources", []),
+        "factcheck":   state.get("factcheck"),
         "credits":     load_credits(),
         "video_type":  state.get("video_type", "normal"),
     })

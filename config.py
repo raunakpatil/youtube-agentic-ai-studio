@@ -76,6 +76,15 @@ ENV_KEYS = [
 # Ground every script in real facts from Wikipedia + arXiv, and cite them
 FACT_GROUNDING = True
 
+# Fact-check step: after the script is written, check each factual claim against
+# the sources and repair the ones that fail before the voiceover is recorded.
+#   "fix"  → rewrite contradicted lines, hedge or drop unsupported ones
+#   "flag" → leave the script alone, only report them on the Review screen
+FACT_CHECK            = True
+FACT_CHECK_MODE       = "fix"
+FACT_CHECK_MAX_CLAIMS = 12      # claims checked per video (one LLM call checks them all)
+FACT_CHECK_LOOKUPS    = True    # one Wikipedia lookup per claim, beyond the topic's sources
+
 # When Gemini has no key or runs out of quota: Groq → OpenRouter → Pollinations
 # (Pollinations is keyless, so the pipeline never dead-ends)
 KEYLESS_LLM_FALLBACK = True
@@ -246,7 +255,7 @@ USER_SETTINGS = (
     "THUMB_STYLE", "CREDIT_YAAS",
     "VOICE_ID", "VOICE_RATE", "VOICE_PITCH",
     "GEMINI_MODEL", "GROQ_MODEL", "OPENROUTER_MODEL",
-    "FACT_GROUNDING", "KEYLESS_LLM_FALLBACK", "IMAGE_SOURCES", "TRENDS_GEO",
+    "FACT_GROUNDING", "FACT_CHECK", "FACT_CHECK_MODE", "KEYLESS_LLM_FALLBACK", "IMAGE_SOURCES", "TRENDS_GEO",
     "MUSIC_ENABLED", "MUSIC_VOLUME",
     "OVERLAY_OPACITY", "KB_ZOOM_START", "KB_ZOOM_END",
     "BROLL_INTERVAL", "BROLL_XFADE_DUR", "RENDER_PRESET", "VIDEO_PRIVACY",

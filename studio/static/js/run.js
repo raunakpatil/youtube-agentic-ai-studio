@@ -2,6 +2,7 @@
 const STEPS = [
   ["research",  "Researching the topic",   "Picking the angle and checking facts"],
   ["script",    "Writing the script",      "Hook, story and a strong ending"],
+  ["factcheck", "Checking the facts",      "Every claim checked against its sources"],
   ["images",    "Finding visuals",         "Photos and artwork for every scene"],
   ["narration", "Recording the voiceover", "Natural AI voice with synced captions"],
   ["video",     "Rendering the video",     "The slow part, usually 2–10 minutes"],
@@ -26,11 +27,11 @@ function renderRun(d) {
     if (runSteps.length && !runSteps.includes(k)) s = "skipped"; else total++;
     if (s === "done") doneCount++;
     if (s === "running") current = title;
-    const ic = { done: "✓", error: "!", skipped: "–" }[s] || "";
-    const label = { done: "done", running: "working…", error: "failed", skipped: "reused" }[s] || "";
+    const ic = { done: "✓", error: "!", warn: "!", skipped: "–", off: "–" }[s] || "";
+    const label = { done: "done", running: "working…", error: "failed", warn: "not checked", skipped: "reused", off: "off" }[s] || "";
     return `<div class="step" data-s="${s}"><span class="ic">${ic}</span><div><b>${title}</b><small>${sub}</small></div><em>${label}</em></div>`;
   }).join("");
-  total = total || 5;
+  total = total || STEPS.length;
   $("#prog-fill").style.width = Math.min(100, (doneCount + (current ? .5 : 0)) / total * 100) + "%";
   $("#prog-step").textContent = current ? `Step ${Math.min(total, doneCount + 1)} of ${total}: ${current.toLowerCase()}` : d.running ? "Getting ready…" : "";
   $("#prog-time").textContent = d.started_at ? clock(Date.now() / 1000 - d.started_at) + " so far" : "";
@@ -87,12 +88,22 @@ async function onFinished(d) {
   $("#run-done").innerHTML = `<div class="done-box">
       <div class="thumb-frame">${d.has_thumb ? `<img src="/thumbnail/${Date.now()}" alt="">` : ""}</div>
       <div><div style="font-size:20px;line-height:1.25">${esc(out.title || "")}</div>
-        <p class="hint" style="margin:8px 0 16px">${out.sources && out.sources.length ? `Fact-checked against ${out.sources.length} sources. ` : ""}Next: watch it, polish the title and thumbnail, then publish.</p>
+        <p class="hint" style="margin:8px 0 16px">${factLine(out.factcheck, out.sources)}Next: watch it, polish the title and thumbnail, then publish.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-white btn-lg" href="#review">Review &amp; publish →</a><button class="btn btn-ghost btn-lg" onclick="setHero('form')">Make another</button></div></div>
     </div>`;
   setHero("done");
   $("#tabs a[data-view=review]").classList.add("notify");
   toast("Your video is ready", "ok");
+}
+
+// One honest line about what was checked: claims only count once the checker ran
+function factLine(fc, sources) {
+  if (fc && fc.summary && fc.summary.claims) {
+    const s = fc.summary, repaired = s.fixed + s.removed;
+    return `${s.claims} claims fact-checked: ${s.supported} supported` +
+      (repaired ? `, ${repaired} repaired` : "") + (s.flagged ? `, ${s.flagged} to look at` : "") + ". ";
+  }
+  return sources && sources.length ? `Written from ${sources.length} sources (claims not checked). ` : "";
 }
 
 function startSSE() {
@@ -133,7 +144,7 @@ async function startRun(topic, surprise) {
   if (!steps.length) return toast("Turn on at least one step under More options", "err");
   if (!surprise && !topic) { $("#topic-input").focus(); return toast("Type a topic first, or let AI pick one"); }
   lastRequest = [topic, surprise, steps];
-  runSteps = steps.length === 6 ? [] : steps;
+  runSteps = steps.length === $$("#steps input").length ? [] : steps;
   lastRunError = "";
   $("#console").innerHTML = "";
   $("#log-details").open = false;

@@ -16,6 +16,7 @@ state = {
     "stages": {
         "research":  "pending",   # pending | running | done | error
         "script":    "pending",
+        "factcheck": "pending",
         "images":    "pending",
         "narration": "pending",
         "video":     "pending",
@@ -30,6 +31,7 @@ state = {
     "image_map":    {},
     "script":       None,
     "research":     None,
+    "factcheck":    None,         # fact-check report for the current script, if it ran
     "yt_url":       None,
     "error":        None,
     "upload_pct":   0,

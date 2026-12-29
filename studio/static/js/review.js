@@ -19,16 +19,40 @@ async function loadReview() {
     <details class="section"><summary><span class="n">${String(i + 1).padStart(2, "0")}</span><span>${esc(s.title || s.section_type || "Section")}</span><span class="tag">${esc(s.section_type || "")}</span></summary><p>${esc(s.narration || "")}</p></details>`).join("") || `<div class="hint">No script</div>`;
   const credits = d.credits || [];
   const bySrc = credits.reduce((a, c) => (a[c.source] = (a[c.source] || 0) + 1, a), {});
-  $("#review-sources").innerHTML = sourcesHTML(d.sources) +
+  $("#review-sources").innerHTML = factcheckHTML(d.factcheck) + sourcesHTML(d.sources, !!(d.factcheck && d.factcheck.summary)) +
     (credits.length ? `<div class="label" style="margin:16px 0 8px">Where the images came from</div><div class="chips">${Object.entries(bySrc).map(([k, v]) => `<span class="chip" style="cursor:default">${esc(k)} <span class="count">${v}</span></span>`).join("")}</div>` : "");
   $("#upload-status").innerHTML = st.yt_url ? `Already on YouTube: <a class="link" href="${esc(st.yt_url)}" target="_blank" rel="noopener">${esc(st.yt_url)}</a>` : "";
   $("#ideas").innerHTML = "";
   loadKeywords();
   checkYt();
 }
-function sourcesHTML(sources) {
-  if (!sources || !sources.length) return `<div class="hint">No fact-check sources for this video.</div>`;
-  return `<div class="label" style="margin-bottom:8px">Fact-checked against ${sources.length} sources <small>also listed in the description</small></div><div class="sources">${sources.map(s =>
+// Each checked claim with its verdict, what changed in the script, and the passages it rests on
+const VERDICT_TAG = { supported: ["green", "supported"], contradicted: ["pink", "wrong"], unsupported: ["amber", "unverified"] };
+const ACTION_NOTE = { fixed: "Rewritten in the script", removed: "Removed from the script", flagged: "Still in the script: check it before you publish" };
+function factcheckHTML(fc) {
+  if (!fc || !fc.summary) return `<div class="hint" style="margin-bottom:16px">The fact-check step didn't run for this video, so its claims are unchecked.</div>`;
+  const s = fc.summary;
+  if (!s.claims) return `<div class="hint" style="margin-bottom:16px">The fact-checker found no factual claims to check in this script.</div>`;
+  const ev = Object.fromEntries((fc.evidence || []).map(e => [e.id, e]));
+  // problems first, so the lines that need a look are at the top
+  const order = { contradicted: 0, unsupported: 1, supported: 2 };
+  const rows = [...fc.claims].sort((a, b) => order[a.verdict] - order[b.verdict]).map(c => {
+    const [cls, word] = VERDICT_TAG[c.verdict] || ["", c.verdict];
+    const cites = (c.evidence || []).map(i => ev[i]).filter(Boolean)
+      .map(e => `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>`).join(", ");
+    const change = c.action === "fixed" ? `<small><span class="was">${esc(c.quote)}</span><br>→ ${esc(c.fix)}</small>`
+      : c.action === "removed" ? `<small><span class="was">${esc(c.quote)}</span></small>` : "";
+    return `<div class="claim"><span class="tag ${cls}">${word}</span><div><p>${esc(c.claim)}</p>
+      ${c.verdict !== "supported" ? `<small>${esc(c.reason)}${ACTION_NOTE[c.action] ? " · " + ACTION_NOTE[c.action] : ""}</small>` : ""}
+      ${change}${cites ? `<small>Source: ${cites}</small>` : ""}</div></div>`;
+  }).join("");
+  const repaired = s.fixed + s.removed;
+  return `<div class="label" style="margin-bottom:8px">${s.claims} claims fact-checked <small>${s.supported} supported` +
+    (repaired ? ` · ${repaired} repaired` : "") + (s.flagged ? ` · ${s.flagged} to look at` : "") + `</small></div><div class="claims">${rows}</div>`;
+}
+function sourcesHTML(sources, checked) {
+  if (!sources || !sources.length) return `<div class="hint">No research sources for this video.</div>`;
+  return `<div class="label" style="margin-bottom:8px">${checked ? "Research sources" : "Written from " + sources.length + " sources"} <small>also listed in the description</small></div><div class="sources">${sources.map(s =>
     `<div class="source"><span class="tag ${s.source === "arXiv" ? "green" : ""}">${esc(s.source)}</span><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></div>`).join("")}</div>`;
 }
 function fillMeta(m) {
