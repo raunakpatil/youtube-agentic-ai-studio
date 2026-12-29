@@ -1,0 +1,101 @@
+{
+  "about": "Labelled claims for the fact-check verifier. Each topic has evidence passages and claims with the verdict a careful checker should give using ONLY that evidence. 'unsupported' claims are often true in real life: the test is whether the checker sticks to its sources instead of its memory.",
+  "topics": [
+    {
+      "topic": "The Moon",
+      "evidence": [
+        {"source": "Eval", "title": "Moon", "url": "", "text": "The Moon is Earth's only natural satellite. It orbits at an average distance of 384,399 km, about 30 times Earth's diameter. It formed about 4.5 billion years ago. The Moon is tidally locked to Earth, so the same side always faces Earth. Its surface gravity is about one-sixth of Earth's."}
+      ],
+      "claims": [
+        {"claim": "The Moon is roughly 384,000 kilometres from Earth on average.", "label": "supported"},
+        {"claim": "The Moon formed about 10 billion years ago.", "label": "contradicted"},
+        {"claim": "On the Moon you would weigh about one-sixth of what you weigh on Earth.", "label": "supported"},
+        {"claim": "The Moon drifts about 3.8 centimetres further from Earth every year.", "label": "unsupported"}
+      ]
+    },
+    {
+      "topic": "Speed of light",
+      "evidence": [
+        {"source": "Eval", "title": "Speed of light", "url": "", "text": "The speed of light in vacuum is exactly 299,792,458 metres per second, roughly 300,000 kilometres per second. Light from the Sun takes about 8 minutes and 20 seconds to reach Earth."}
+      ],
+      "claims": [
+        {"claim": "Light travels at about 300,000 kilometres per second in a vacuum.", "label": "supported"},
+        {"claim": "Sunlight takes about eight hours to reach Earth.", "label": "contradicted"},
+        {"claim": "Light from the Sun reaches us in a little over eight minutes.", "label": "supported"},
+        {"claim": "A light-year is about 9.46 trillion kilometres.", "label": "unsupported"}
+      ]
+    },
+    {
+      "topic": "Mount Everest",
+      "evidence": [
+        {"source": "Eval", "title": "Mount Everest", "url": "", "text": "Mount Everest is Earth's highest mountain above sea level, with an elevation of 8,848.86 m set in 2020 by Chinese and Nepali authorities. It lies in the Mahalangur Himal sub-range of the Himalayas, on the border between Nepal and China (Tibet). Edmund Hillary and Tenzing Norgay made the first confirmed ascent on 29 May 1953."}
+      ],
+      "claims": [
+        {"claim": "Mount Everest is about 8,849 metres tall.", "label": "supported"},
+        {"claim": "Everest was first climbed in 1963.", "label": "contradicted"},
+        {"claim": "Everest sits on the border between Nepal and India.", "label": "contradicted"},
+        {"claim": "More than 300 people have died trying to climb Everest.", "label": "unsupported"}
+      ]
+    },
+    {
+      "topic": "Great Wall of China",
+      "evidence": [
+        {"source": "Eval", "title": "Great Wall of China", "url": "", "text": "The Great Wall of China was built and rebuilt over more than 2,000 years by successive Chinese dynasties. A 2012 survey put the total length of all its sections at about 21,196 km. Despite a popular myth, the wall is not visible to the naked eye from the Moon, and astronauts have said so."}
+      ],
+      "claims": [
+        {"claim": "You can see the Great Wall from the Moon with the naked eye.", "label": "contradicted"},
+        {"claim": "All its sections together stretch for about 21,000 kilometres.", "label": "supported"},
+        {"claim": "The whole wall was built in about 20 years under a single emperor.", "label": "contradicted"},
+        {"claim": "Sticky rice was mixed into the mortar of some sections.", "label": "unsupported"}
+      ]
+    },
+    {
+      "topic": "Honey bees",
+      "evidence": [
+        {"source": "Eval", "title": "Honey bee", "url": "", "text": "A single worker honey bee produces only about one twelfth of a teaspoon of honey in her lifetime. Honey bees tell each other where to find food using the waggle dance, which encodes the direction and distance of a flower patch."}
+      ],
+      "claims": [
+        {"claim": "A worker bee makes about a twelfth of a teaspoon of honey in its whole life.", "label": "supported"},
+        {"claim": "Bees share the location of food with a dance.", "label": "supported"},
+        {"claim": "One worker bee produces a full jar of honey during its life.", "label": "contradicted"},
+        {"claim": "Edible honey has been found in ancient Egyptian tombs.", "label": "unsupported"}
+      ]
+    },
+    {
+      "topic": "Octopus",
+      "evidence": [
+        {"source": "Eval", "title": "Octopus", "url": "", "text": "An octopus has three hearts: two pump blood through the gills and one through the rest of the body. Its blood is blue because it carries oxygen with the copper-rich protein hemocyanin. About two-thirds of an octopus's neurons are in its arms."}
+      ],
+      "claims": [
+        {"claim": "Octopuses have three hearts.", "label": "supported"},
+        {"claim": "Octopus blood is red because it is rich in iron.", "label": "contradicted"},
+        {"claim": "Most of an octopus's neurons are in its arms, not its brain.", "label": "supported"},
+        {"claim": "Some octopuses can live for more than 50 years.", "label": "unsupported"}
+      ]
+    },
+    {
+      "topic": "First black hole image",
+      "evidence": [
+        {"source": "Eval", "title": "Event Horizon Telescope", "url": "", "text": "In April 2019 the Event Horizon Telescope collaboration released the first image of a black hole: the supermassive black hole at the centre of the galaxy Messier 87, with a mass of about 6.5 billion Suns."}
+      ],
+      "claims": [
+        {"claim": "The first image of a black hole was released in 2019.", "label": "supported"},
+        {"claim": "The first black hole ever photographed was the one at the centre of our own Milky Way.", "label": "contradicted"},
+        {"claim": "That black hole weighs about 6.5 billion times as much as the Sun.", "label": "supported"},
+        {"claim": "Black holes slowly evaporate through Hawking radiation.", "label": "unsupported"}
+      ]
+    },
+    {
+      "topic": "Mars",
+      "evidence": [
+        {"source": "Eval", "title": "Mars", "url": "", "text": "Mars has two small moons, Phobos and Deimos. A day on Mars, called a sol, lasts about 24 hours and 37 minutes. Olympus Mons, a shield volcano on Mars, rises about 22 km and is the tallest planetary mountain in the Solar System."}
+      ],
+      "claims": [
+        {"claim": "Mars has two moons.", "label": "supported"},
+        {"claim": "Mars has five moons.", "label": "contradicted"},
+        {"claim": "A day on Mars is only slightly longer than a day on Earth.", "label": "supported"},
+        {"claim": "Mars had a thick atmosphere billions of years ago.", "label": "unsupported"}
+      ]
+    }
+  ]
+}

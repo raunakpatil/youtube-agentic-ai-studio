@@ -88,7 +88,7 @@
             </select>
           </div>
           <div>
-            <label class="toggle first"><span><b>Check facts</b><small>Look up Wikipedia &amp; arXiv first and cite them</small></span><input type="checkbox" id="quick-grounding" checked><span class="switch"></span></label>
+            <label class="toggle first"><span><b>Research sources</b><small>Look up Wikipedia &amp; arXiv first and cite them</small></span><input type="checkbox" id="quick-grounding" checked><span class="switch"></span></label>
             <label class="toggle"><span><b>Use today's trends</b><small>When AI picks, ride a trending story if it fits</small></span><input type="checkbox" id="quick-trends" checked><span class="switch"></span></label>
           </div>
           <div class="field" style="margin-top:0">
@@ -96,6 +96,7 @@
             <div class="chips" id="steps">
               <label class="chip on"><input type="checkbox" value="research" checked>Research</label>
               <label class="chip on"><input type="checkbox" value="script" checked>Script</label>
+              <label class="chip on"><input type="checkbox" value="factcheck" checked>Fact-check</label>
               <label class="chip on"><input type="checkbox" value="images" checked>Visuals</label>
               <label class="chip on"><input type="checkbox" value="narration" checked>Voice</label>
               <label class="chip on"><input type="checkbox" value="music" checked>Music</label>
@@ -407,7 +408,8 @@
       <summary>AI models, image sources and video style</summary>
       <div class="more-body">
         <label class="toggle first"><span><b>Free backup AI</b><small>If every other AI fails, Pollinations writes the script (no key)</small></span><input type="checkbox" id="s-keyless_llm"><span class="switch"></span></label>
-        <label class="toggle"><span><b>Check facts</b><small>Wikipedia + arXiv lookups before writing</small></span><input type="checkbox" id="s-fact_grounding"><span class="switch"></span></label>
+        <label class="toggle"><span><b>Research sources</b><small>Wikipedia + arXiv lookups before writing</small></span><input type="checkbox" id="s-fact_grounding"><span class="switch"></span></label>
+        <label class="toggle"><span><b>Fact-check the script</b><small>Check every claim against its sources and repair the ones that fail</small></span><input type="checkbox" id="s-fact_check"><span class="switch"></span></label>
         <div class="field" style="margin-top:12px">
           <div class="label">Image sources after Pexels <small>tried in this order</small></div>
           <div class="chips" id="img-sources">

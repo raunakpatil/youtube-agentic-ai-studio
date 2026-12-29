@@ -41,6 +41,8 @@ _SETTINGS = {
     "broll_xfade":      ("BROLL_XFADE_DUR",    float),
     "render_preset":    ("RENDER_PRESET",      str),
     "fact_grounding":   ("FACT_GROUNDING",     bool),
+    "fact_check":       ("FACT_CHECK",         bool),
+    "fact_check_mode":  ("FACT_CHECK_MODE",    str),
     "keyless_llm":      ("KEYLESS_LLM_FALLBACK", bool),
     "credit_yaas":      ("CREDIT_YAAS",        bool),
     "image_sources":    ("IMAGE_SOURCES",      list),

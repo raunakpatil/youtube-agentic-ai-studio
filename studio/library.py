@@ -65,6 +65,9 @@ def archive_project():
     for name, obj in (("script.json", script), ("research.json", research), ("credits.json", load_credits())):
         with open(os.path.join(d, name), "w", encoding="utf-8") as f:
             json.dump(obj, f, indent=2)
+    if state.get("factcheck"):
+        with open(os.path.join(d, "factcheck.json"), "w", encoding="utf-8") as f:
+            json.dump(state["factcheck"], f, indent=2)
 
     try:
         from moviepy.editor import VideoFileClip
@@ -83,6 +86,7 @@ def archive_project():
         "duration":    duration,
         "sections":    len(script.get("sections", [])),
         "sources":     len((research.get("grounding") or {}).get("sources") or []),
+        "claims_checked": ((state.get("factcheck") or {}).get("summary") or {}).get("claims", 0),
         "description": state.get("description", ""),
         "tags":        script.get("tags", []),
         "yt_url":      None,
@@ -167,10 +171,15 @@ def library_load(pid):
         with open(lib_path(pid, "research.json"), encoding="utf-8") as f: research = json.load(f)
     except Exception as e:
         return jsonify({"ok": False, "error": f"Could not load project: {e}"})
+    try:
+        with open(lib_path(pid, "factcheck.json"), encoding="utf-8") as f: factcheck = json.load(f)
+    except Exception:
+        factcheck = None          # made before the fact-check step, or it didn't run
     cover = lib_path(pid, "cover.jpg")
     state.update({
         "script":      script,
         "research":    research,
+        "factcheck":   factcheck,
         "video_type":  meta.get("video_type", "normal"),
         "video_path":  lib_path(pid, "video.mp4"),
         "thumb_path":  lib_path(pid, "thumbnail.jpg"),

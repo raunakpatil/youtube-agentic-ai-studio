@@ -50,7 +50,7 @@ The app has three screens, in the order you use them:
 
 | Screen | What you do there |
 |---|---|
-| **Home** | Type a topic, or press **Let AI pick a topic**, or click a **trending idea**. Choose long video or Short. Watch plain-English progress: *researching → writing → finding visuals → recording voice → rendering*. |
+| **Home** | Type a topic, or press **Let AI pick a topic**, or click a **trending idea**. Choose long video or Short. Watch plain-English progress: *researching → writing → checking facts → finding visuals → recording voice → rendering*. |
 | **Review & publish** | Five numbered steps: **1** watch it, **2** polish the title (or let AI suggest 6 better ones), **3** edit description & tags (with real YouTube search suggestions), **4** make a thumbnail (photo or new AI artwork), **5** upload now or schedule. A live *How easy is it to find?* score tells you what to fix. |
 | **My videos** | Every finished video is saved automatically, with **Long videos** and **Shorts** in separate sections. Re-open, re-edit, re-publish, download or delete. |
 
@@ -72,10 +72,36 @@ The app has three screens, in the order you use them:
 Behind the scenes:
 
 ```
-topic ──► Research ──► Fact-check ──► Script ──► Visuals ──► Voice ──► Render ──► Review ──► Publish
-          (AI +        (Wikipedia    (AI)       (Pexels →   (Edge     (MoviePy)   (title lab,  (YouTube
-          trends)       + arXiv)                 NASA → …)   TTS)                  SEO score)   API)
+topic ──► Research ──► Script ──► Fact-check ──► Visuals ──► Voice ──► Render ──► Review ──► Publish
+          (AI, trends,  (AI)       (claims vs     (Pexels →   (Edge     (MoviePy)   (title lab,  (YouTube
+          Wikipedia                 sources,       NASA → …)   TTS)                  SEO score)   API)
+          + arXiv)                  repaired)
 ```
+
+---
+
+## 🔍 How the fact-check works
+
+Most AI video tools stop at "the prompt told the model to be accurate". YAAS checks the finished script, claim by claim, before a word of it is recorded.
+
+1. **Extract.** The agent pulls up to 12 check-worthy claims out of the narration (numbers, dates, names, causes), each tied to the exact sentence it came from. Questions, jokes and "what if" lines are skipped.
+2. **Gather evidence.** The Wikipedia and arXiv passages found during research, plus one Wikipedia lookup per claim for anything they don't cover.
+3. **Verify.** Every claim gets a verdict against that evidence only, never the model's memory: **supported**, **contradicted** or **unsupported**, with the passages it rests on and a one-line reason.
+4. **Repair.** Contradicted lines are rewritten to match the evidence, and unsupported ones are hedged or dropped, so the voiceover only states what the sources back. Set `FACT_CHECK_MODE = "flag"` to leave the script alone and only report.
+
+The Review screen lists every claim with its verdict, what changed in the script, and links to its sources. If the checker can't run (no AI quota, no network), the video still renders and the app says its claims weren't checked, rather than calling it fact-checked.
+
+Both steps use **structured output**: Gemini answers in JSON mode against a schema, and the fallback models' answers are checked against the same schema and asked again if they break it.
+
+### Measuring it
+
+`eval/factcheck/cases.json` holds 32 labelled claims across 8 topics (14 supported, 10 contradicted, 8 unsupported). The unsupported ones are mostly true in real life but missing from the evidence, so they test whether the checker sticks to its sources.
+
+```bash
+python -m eval.run_factcheck_eval --runs 3
+```
+
+It reports accuracy, how many wrong or unverified claims were caught (recall), how many flags were real problems (precision), and false alarms on true claims, and writes them to `eval/factcheck/results.md`.
 
 ---
 
@@ -84,8 +110,8 @@ topic ──► Research ──► Fact-check ──► Script ──► Visuals
 | | |
 |---|---|
 | 🧠 **Trend-aware topics** | Live ideas from Google Trends, Wikipedia, Hacker News, Spaceflight News and arXiv. Click one, or let the AI ride a trend that fits your niche. |
-| 📚 **Fact-checked scripts** | Before writing, YAAS pulls background from Wikipedia and arXiv, tells the AI not to contradict it, and lists the sources in your description. |
-| ✍️ **Never-stuck AI** | Gemini model chain → Groq → OpenRouter → Pollinations (keyless), so a quota error doesn't kill the run. Broken JSON from models is repaired automatically. |
+| 📚 **Fact-checked scripts** | Research pulls background from Wikipedia and arXiv. After writing, a fact-check agent checks each claim against those sources, repairs the ones that fail, and shows every verdict on the Review screen. [How it works](#-how-the-fact-check-works) |
+| ✍️ **Never-stuck AI** | Gemini model chain → Groq → OpenRouter → Pollinations (keyless), so a quota error doesn't kill the run. Gemini answers in JSON mode; other models' JSON is repaired and checked against a schema. |
 | 🖼️ **Visuals without a key** | Pexels → Pixabay → NASA (public domain, space topics) → Openverse (CC, credited) → AI-generated images. Credits are written into the description for you. |
 | 🎙️ **Free voice** | Microsoft Edge neural voices with word-synced captions. |
 | 🎞️ **Long videos & Shorts** | 16:9 with chapters, Ken Burns motion and B-roll cuts, or 9:16 Shorts with big captions. Each format gets matching thumbnails and its own section in My videos. |
@@ -164,8 +190,10 @@ Non-secret settings (voice, channel description, video style) are saved to `sett
 ├── agents/
 │   ├── gemini_client.py    ← Gemini model chain + fallback hand-off
 │   ├── json_utils.py       ← repairs broken JSON from models
+│   ├── schema.py           ← checks model JSON against a schema
 │   ├── researcher.py       ← topic research (trend-aware, grounded)
-│   └── scriptwriter.py     ← script writing
+│   ├── scriptwriter.py     ← script writing
+│   └── factchecker.py      ← claim extraction, verdicts and repairs
 │
 ├── video/
 │   ├── narrator.py         ← Edge TTS voiceover + captions
@@ -189,6 +217,7 @@ Non-secret settings (voice, channel description, video style) are saved to `sett
 │   ├── templates/index.html← the page
 │   └── static/             ← app.css + js/ (one file per screen)
 ├── tests/                  ← pytest suite (offline, no keys needed)
+├── eval/                   ← fact-check eval: labelled claims + scorer
 ├── docs/screenshots/       ← README images
 └── output/                 ← generated files (git-ignored)
     └── library/            ← every finished video, archived
@@ -203,7 +232,7 @@ pip install pytest
 pytest
 ```
 
-The suite runs offline with no API keys. It covers JSON repair, the findability score, every thumbnail style in both shapes, descriptions and credits, the watermark, `.env` handling and the AI model chain. GitHub Actions runs it on every push and pull request.
+The suite runs offline with no API keys. It covers JSON repair and schema checks, the fact-checker (claim extraction, evidence, verdicts, repairs and the pipeline step, with a mocked AI), the findability score, every thumbnail style in both shapes, descriptions and credits, the watermark, `.env` handling and the AI model chain. GitHub Actions runs it on every push and pull request.
 
 ---
 
@@ -271,6 +300,7 @@ Delete `youtube_token.json` and upload again to redo sign-in. Make sure your Goo
 - [x] Scheduled uploads
 - [x] Analytics (channel stats + production history)
 - [x] Trend-aware topics and fact-checked scripts
+- [x] Claim-level fact-check agent with an eval set
 - [ ] Stock video B-roll (Pexels / Pixabay video)
 - [ ] Multi-channel profiles
 - [ ] Custom intro/outro clips

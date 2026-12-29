@@ -32,6 +32,7 @@ def run_pipeline_thread(steps: list, topic_override: str = "", video_type: str =
 
         from agents.researcher   import research_topic
         from agents.scriptwriter import write_script
+        from agents.factchecker  import fact_check
         from video.narrator      import generate_narration
         from video.stock         import download_images, section_images
         from video.creator       import create_video
@@ -89,6 +90,46 @@ def run_pipeline_thread(steps: list, topic_override: str = "", video_type: str =
         _check_stop("script")
         script = state["script"]
         if not script: raise ValueError("No script data — run Script step first.")
+
+        # ── Fact-check ────────────────────────────────────────
+        report_path = os.path.join(config.OUTPUT_DIR, "factcheck.json")
+        if "factcheck" in steps and getattr(config, "FACT_CHECK", True):
+            stage("factcheck", "running")
+            log("Checking the script's facts…")
+            try:
+                script, report = fact_check(script, research)
+                state["script"], state["factcheck"] = script, report
+                with open(f"{config.OUTPUT_DIR}/script.json", "w", encoding="utf-8") as f:
+                    json.dump(script, f, indent=2)
+                with open(report_path, "w", encoding="utf-8") as f:
+                    json.dump(report, f, indent=2)
+                s = report["summary"]
+                log(f"Fact-check: {s['claims']} claims · {s['supported']} supported · "
+                    f"{s['fixed'] + s['removed']} repaired · {s['flagged']} flagged")
+                stage("factcheck", "done")
+            except Exception as e:
+                # Never sink a run over the checker; just don't claim it was checked
+                state["factcheck"] = None
+                if os.path.exists(report_path): os.remove(report_path)
+                log(f"Fact-check failed (non-fatal, script not checked): {e}", "warn")
+                stage("factcheck", "warn")
+        elif "factcheck" in steps:
+            # turned off in Settings: say so, and drop any report for an older script
+            state["factcheck"] = None
+            if os.path.exists(report_path): os.remove(report_path)
+            stage("factcheck", "off")
+        elif "script" in steps:
+            # a new script makes the old report wrong
+            state["factcheck"] = None
+            if os.path.exists(report_path): os.remove(report_path)
+        else:
+            try:
+                with open(report_path, encoding="utf-8") as f:
+                    state["factcheck"] = json.load(f)
+            except Exception:
+                state["factcheck"] = None
+
+        _check_stop("factcheck")
 
         # ── Images ────────────────────────────────────────────
         state["thumb_bg"] = None
